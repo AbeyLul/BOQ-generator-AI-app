@@ -22,6 +22,7 @@ export default function UnitRates() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [selectedCategory, setSelectedCategory] = useState('');
   const [categories, setCategories] = useState<string[]>([]);
+  const [isAddingNewCategory, setIsAddingNewCategory] = useState(false);
 
   const [formData, setFormData] = useState({
     item_name: '',
@@ -37,7 +38,7 @@ export default function UnitRates() {
 
   const { data: categoriesData } = useFetch(
     () => unitRatesAPI.getCategories(),
-    []
+    [rates] // Refetch categories when rates change
   );
 
   useEffect(() => {
@@ -74,12 +75,18 @@ export default function UnitRates() {
       return;
     }
 
+    const rateValue = parseFloat(formData.rate);
+    if (isNaN(rateValue) || rateValue <= 0) {
+      toast.error('Rate must be a positive number');
+      return;
+    }
+
     try {
       if (editingId) {
         await unitRatesAPI.update(editingId, {
           item_name: formData.item_name,
           category: formData.category,
-          rate: Number(formData.rate),
+          rate: rateValue,
           unit: formData.unit,
         });
         setRates(
@@ -88,7 +95,7 @@ export default function UnitRates() {
               ? {
                   ...r,
                   ...formData,
-                  rate: Number(formData.rate),
+                  rate: rateValue,
                 }
               : r
           )
@@ -99,7 +106,7 @@ export default function UnitRates() {
         const response = await unitRatesAPI.create({
           item_name: formData.item_name,
           category: formData.category,
-          rate: Number(formData.rate),
+          rate: rateValue,
           unit: formData.unit,
         });
         setRates([...rates, response.data]);
@@ -112,6 +119,7 @@ export default function UnitRates() {
         rate: '',
         unit: '',
       });
+      setIsAddingNewCategory(false);
       setShowForm(false);
     } catch (err: any) {
       toast.error(err.response?.data?.error || 'Failed to save rate');
@@ -126,6 +134,7 @@ export default function UnitRates() {
       unit: rate.unit,
     });
     setEditingId(rate.id);
+    setIsAddingNewCategory(false); // Reset to select mode when editing
     setShowForm(true);
   };
 
@@ -145,6 +154,7 @@ export default function UnitRates() {
   const handleCancel = () => {
     setShowForm(false);
     setEditingId(null);
+    setIsAddingNewCategory(false);
     setFormData({
       item_name: '',
       category: '',
@@ -185,27 +195,47 @@ export default function UnitRates() {
               </div>
               <div className="form-group">
                 <label>Category *</label>
-                <select
-                  value={formData.category}
-                  onChange={(e) =>
-                    setFormData({ ...formData, category: e.target.value })
-                  }
-                  required
-                >
-                  <option value="">-- Select Category --</option>
-                  {categories.map(cat => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                  <option value="">Add New Category</option>
-                </select>
-                {formData.category === '' && (
-                  <input
-                    type="text"
-                    placeholder="Enter new category"
-                    onChange={(e) =>
-                      setFormData({ ...formData, category: e.target.value })
-                    }
-                  />
+                {!isAddingNewCategory ? (
+                  <select
+                    value={formData.category}
+                    onChange={(e) => {
+                      if (e.target.value === '__add_new__') {
+                        setIsAddingNewCategory(true);
+                        setFormData({ ...formData, category: '' });
+                      } else {
+                        setFormData({ ...formData, category: e.target.value });
+                      }
+                    }}
+                    required={!isAddingNewCategory}
+                  >
+                    <option value="">-- Select Category --</option>
+                    {categories.map(cat => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                    <option value="__add_new__">➕ Add New Category</option>
+                  </select>
+                ) : (
+                  <div className="new-category-input">
+                    <input
+                      type="text"
+                      value={formData.category}
+                      onChange={(e) =>
+                        setFormData({ ...formData, category: e.target.value })
+                      }
+                      placeholder="Enter new category name"
+                      required={isAddingNewCategory}
+                    />
+                    <button
+                      type="button"
+                      className="btn-cancel-category"
+                      onClick={() => {
+                        setIsAddingNewCategory(false);
+                        setFormData({ ...formData, category: '' });
+                      }}
+                    >
+                      ✕
+                    </button>
+                  </div>
                 )}
               </div>
             </div>

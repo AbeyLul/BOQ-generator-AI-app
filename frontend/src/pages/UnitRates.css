@@ -228,9 +228,29 @@
   color: #6b7280;
 }
 
-.stats strong {
-  color: #1f2937;
-  font-weight: 700;
+.new-category-input {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.new-category-input input {
+  flex: 1;
+}
+
+.btn-cancel-category {
+  background: none;
+  border: none;
+  color: #ef4444;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 4px;
+  font-size: 16px;
+  transition: all 0.2s ease;
+}
+
+.btn-cancel-category:hover {
+  background-color: #fee2e2;
 }
 
 @media (max-width: 768px) {

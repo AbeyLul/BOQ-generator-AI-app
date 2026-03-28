@@ -4,7 +4,7 @@ import { useState } from 'react';
 import './Layout.css';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 768);
   const location = useLocation();
 
   const navigationItems = [
